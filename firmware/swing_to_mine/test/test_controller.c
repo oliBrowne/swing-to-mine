@@ -278,6 +278,27 @@ static void test_modes(void)
     press(&s, 80); sim_ms(&s, 100);
     CHECK(s.left_presses == 1, "press in inventory = one left click (%d)", s.left_presses);
 
+    /* inventory pointing is free: a fast turn moves the cursor (no freeze), at once (no delay) */
+    sim_reset_counts(&s);
+    s.gyro_dps[1] = 400.0f;          /* faster than FREEZE_DPS */
+    sim_ms(&s, 100);
+    s.gyro_dps[1] = 0;
+    long fast_dx = s.sum_dx;
+    CHECK(fast_dx != 0, "fast turn moves the inventory cursor (dx %ld)", (long)fast_dx);
+    sim_ms(&s, 100);
+    CHECK(s.sum_dx == fast_dx, "no delayed motion after it stops (dx %ld then %ld)", (long)fast_dx, (long)s.sum_dx);
+    /* the cursor holds still while the button is down, then the click goes out */
+    sim_reset_counts(&s);
+    s.pressed = 1;
+    sim_ms(&s, 30);                  /* past the debounce */
+    s.gyro_dps[1] = 60.0f;           /* the press jolts the board */
+    sim_ms(&s, 50);
+    s.gyro_dps[1] = 0;
+    s.pressed = 0;
+    sim_ms(&s, 100);
+    CHECK(s.sum_dx == 0 && s.sum_dy == 0, "cursor still while the button is down (dx %ld dy %ld)", (long)s.sum_dx, (long)s.sum_dy);
+    CHECK(s.left_presses == 1, "and the click still goes out (%d)", s.left_presses);
+
     /* hold again: back to move, E again */
     sim_reset_counts(&s);
     press(&s, 1200); sim_ms(&s, 300);
@@ -518,6 +539,18 @@ static void test_rest_pose(void)
     s.gyro_dps[0] = 0;
     sim_ms(&s, 50);
     CHECK(!s.c.paused, "picking it up wakes it");
+
+    /* inventory: held still and not upright (aiming at a slot) never pauses, clicks still go out */
+    press(&s, 1200); sim_ms(&s, 300);
+    CHECK(s.c.mode == MODE_INVENTORY, "hold -> inventory (%d)", s.c.mode);
+    s.gyro_dps[0] = -90.0f / 0.5f;
+    sim_ms(&s, 500);
+    s.gyro_dps[0] = 0;
+    sim_ms(&s, 1500);
+    CHECK(!s.c.paused, "still and flat in the inventory -> not paused");
+    sim_reset_counts(&s);
+    press(&s, 80); sim_ms(&s, 100);
+    CHECK(s.left_presses == 1, "click works while aiming still in the inventory (%d)", s.left_presses);
 }
 
 int main(void)

@@ -7,6 +7,7 @@ Reads data/raw/<person>/<session>.csv (+ .labels.csv) and returns
     person  str     [N]           "P01", ...
     session str     [N]           "s05", ...
     cue     int64   [N]           which cue the window came from (-1 = background)
+    start   int64   [N]           first sample of the window (only with return_start=True)
 
 How windows are picked:
 
@@ -178,7 +179,7 @@ def _window(t, v, start):
 
 
 def session_windows(csv_path: Path, with_jump: bool = False):
-    """Yields (window, class_index, cue_number) for one session."""
+    """Yields (window, class_index, cue_number, first_sample) for one session."""
     classes = class_list(with_jump)
     person, session = csv_path.parent.name, csv_path.stem
     t, v, strength = load_session(csv_path)
@@ -189,7 +190,7 @@ def session_windows(csv_path: Path, with_jump: bool = False):
         for start in range(0, len(v) - WINDOW, 25):
             w = _window(t, v, start)
             if w is not None:
-                yield w, 0, -1
+                yield w, 0, -1, start
         return
 
     bad = BAD_CUES.get((person, session), set())
@@ -210,7 +211,7 @@ def session_windows(csv_path: Path, with_jump: bool = False):
             for start in range(first, first + 151, 50):
                 w = _window(t, v, start)
                 if w is not None:
-                    yield w, 0, i + 1
+                    yield w, 0, i + 1, start
             continue
 
         lo = np.searchsorted(t, row["start_ms"] + 200)
@@ -227,34 +228,72 @@ def session_windows(csv_path: Path, with_jump: bool = False):
                     break
                 w = _window(t, v, start)
                 if w is not None:
-                    yield w, index, i + 1
+                    yield w, index, i + 1, start
         else:
             for shift in ONE_SHOT_SHIFTS:
                 w = _window(t, v, onset + shift)
                 if w is not None:
-                    yield w, index, i + 1
+                    yield w, index, i + 1, onset + shift
 
     # Gaps between cues: the hand drifting back to rest, fidgeting.
     for start in range(0, len(v) - WINDOW, 50):
         if not busy[start:start + WINDOW].any():
             w = _window(t, v, start)
             if w is not None:
-                yield w, 0, -1
+                yield w, 0, -1, start
 
 
-def load_all(with_jump: bool = False, raw_dir: Path = RAW):
-    X, y, person, session, cue = [], [], [], [], []
+def load_all(with_jump: bool = False, raw_dir: Path = RAW, return_start: bool = False):
+    X, y, person, session, cue, first = [], [], [], [], [], []
     for csv_path in sorted(raw_dir.glob("P*/s*.csv")):
         if csv_path.name.endswith(".labels.csv"):
             continue
-        for w, index, cue_number in session_windows(csv_path, with_jump):
+        for w, index, cue_number, start in session_windows(csv_path, with_jump):
             X.append(w)
             y.append(index)
             person.append(csv_path.parent.name)
             session.append(csv_path.stem)
             cue.append(cue_number)
-    return (np.stack(X).astype(np.float32), np.array(y, dtype=np.int64),
-            np.array(person), np.array(session), np.array(cue, dtype=np.int64))
+            first.append(start)
+    out = (np.stack(X).astype(np.float32), np.array(y, dtype=np.int64),
+           np.array(person), np.array(session), np.array(cue, dtype=np.int64))
+    return out + (np.array(first, dtype=np.int64),) if return_start else out
+
+
+BACKGROUND_BLOCK = 2000     # samples (20 s): background windows are split in blocks this long
+
+
+def split_groups(person, session, cue, start):
+    """A group id per window: windows in one group must go to the same side of a split.
+
+    Windows of one cue overlap a lot (they are shifted copies of one gesture),
+    and background windows are cut every 0.25-0.5 s, so a split by single
+    windows would put near-copies in both train and validation. Instead, a cue
+    is one group, and background windows (cue -1, including whole look-around
+    sessions) are grouped in BACKGROUND_BLOCK-long stretches of their session.
+    """
+    keys = [f"{p}/{s}/cue{c}" if c >= 0 else f"{p}/{s}/bg{b // BACKGROUND_BLOCK}"
+            for p, s, c, b in zip(person, session, cue, start)]
+    _, group = np.unique(keys, return_inverse=True)
+    return group
+
+
+def split_80_20(y, group, val_share: float = 0.2, seed: int = 0):
+    """Boolean mask of validation windows: about val_share of each class's windows,
+    taking whole groups (see split_groups), picked at random with `seed`."""
+    rng = np.random.default_rng(seed)
+    val = np.zeros(len(y), dtype=bool)
+    for c in np.unique(y):
+        groups = np.unique(group[y == c])
+        rng.shuffle(groups)
+        target, taken = val_share * (y == c).sum(), 0
+        for g in groups:
+            if taken >= target:
+                break
+            members = (group == g) & (y == c)
+            val |= members
+            taken += members.sum()
+    return val
 
 
 def main():

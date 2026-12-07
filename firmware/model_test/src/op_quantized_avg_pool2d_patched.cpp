@@ -9,6 +9,7 @@
  * Linked into the firmware, it replaces the library version of the symbol.
  */
 #include "cortex_m_ops_common.h"
+#include "arm_nnfunctions.h"   // ExecuTorch 1.3's common header includes it, 1.2's doesn't
 
 namespace cortex_m {
 namespace native {

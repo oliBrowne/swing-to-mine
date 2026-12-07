@@ -9,7 +9,9 @@ Everything from recorded sessions to the model file the firmware runs.
 ```
 pip install -r training/requirements.txt
 python training/dataset.py      # how many windows per person and gesture
-python training/train.py        # test on each person in turn, then save training/out/gesture_small.pt
+python training/train.py        # 80/20 split by cue (all data incl. look-around idle): saves training/out/gesture_small.pt,
+                                # confusion_matrix_small.png and loss_small.png (--refit-all: save a 100% model instead)
+python training/train.py --lopo # the old test: leave one person out, then train on everyone
 python training/per_person.py   # one row per person: windows, replay hits, false triggers (5 seeds, ~3 min)
 python training/export.py       # int8 .pte for the board (needs the ExecuTorch env, see firmware/model_test)
 python training/prune.py        # Lab 3 test: prune to 75/50/35/25% (bn, l1, random) vs training small, float + int8 + replay (~25 min)

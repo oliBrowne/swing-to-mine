@@ -101,6 +101,14 @@ void controller_tick(controller_t *c, int pressed, uint32_t now)
 
 static void update_rest(controller_t *c, uint32_t now)
 {
+    /* No rest pause in the inventory: aiming steadily at a slot looks like
+     * "set down" (still, not upright), and a pause would swallow the click.
+     * A still board sends nothing there anyway. */
+    if (c->mode == MODE_INVENTORY) {
+        c->paused = 0;
+        c->rest_since = 0;
+        return;
+    }
     const motion_t *m = &c->motion;
     float on_axis = m->up[UPRIGHT_AXIS];
     if (on_axis < 0) on_axis = -on_axis;
@@ -133,10 +141,13 @@ void controller_sample(controller_t *c, const int16_t raw[6], uint32_t now)
 
     switch (c->mode) {
     case MODE_LOOK:
-        air_mouse_update(&c->air, &c->motion, LOOK_COUNTS_PER_DEG, 1, c->mining, now, &c->dx, &c->dy);
+        air_mouse_update(&c->air, &c->motion, LOOK_COUNTS_PER_DEG, 1, c->mining, 1, now, &c->dx, &c->dy);
         break;
     case MODE_INVENTORY:
-        air_mouse_update(&c->air, &c->motion, INV_COUNTS_PER_DEG, 1, 0, now, &c->dx, &c->dy);
+        /* free pointing (no gestures here, so no freeze or delay); the cursor
+         * holds still while the button is down so pressing it can't knock the
+         * aim off the slot before the click goes out on release */
+        air_mouse_update(&c->air, &c->motion, INV_COUNTS_PER_DEG, 1, c->button.stable, 0, now, &c->dx, &c->dy);
         break;
     case MODE_MOVE: {
         int jump = 0;
@@ -147,7 +158,7 @@ void controller_sample(controller_t *c, const int16_t raw[6], uint32_t now)
         }
         /* steer left/right only; no camera until neutral is saved */
         if (c->walk.zeroed)
-            air_mouse_update(&c->air, &c->motion, MOVE_COUNTS_PER_DEG, 0, 0, now, &c->dx, &c->dy);
+            air_mouse_update(&c->air, &c->motion, MOVE_COUNTS_PER_DEG, 0, 0, 1, now, &c->dx, &c->dy);
         break;
     }
     default:

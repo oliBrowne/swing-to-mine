@@ -28,9 +28,11 @@ typedef struct {
 void air_mouse_reset(air_mouse_t *a);
 /* One sample. gain = counts per degree, use_pitch = 0 for steering only (move
  * mode), hold_still = 1 to freeze anyway (e.g. while mining is held).
+ * gesture_guard = 1 for the fast-motion freeze and the 60 ms delay (play
+ * modes); 0 = free pointing, no freeze, no delay (inventory, no gestures there).
  * Adds the motion that is due now to *dx, *dy. */
 void air_mouse_update(air_mouse_t *a, const motion_t *m, float gain, int use_pitch,
-                      int hold_still, uint32_t now_ms, int16_t *dx, int16_t *dy);
+                      int hold_still, int gesture_guard, uint32_t now_ms, int16_t *dx, int16_t *dy);
 
 #ifdef __cplusplus
 }

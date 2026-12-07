@@ -2,6 +2,14 @@
 
 Measured numbers only, each with how it was measured. Add new results at the top of their section.
 
+## 80/20 split with look-around idle from P01 (Nov 29, on the PC)
+
+New data: P01 s28 + s29, look-around idle (`record.py --look-minutes`, no cues, so every window is "nothing"). `python training/train.py` (default now: 80/20 split, `small` max-pool, 30 epochs, seed 0, float). 13,067 windows from 8 people; validation = 2,656 windows. The split takes whole cues, and background (gaps between cues, look-around sessions) in 20 s blocks, so overlapping windows of one cue never land on both sides; each class gets ~20% in validation.
+
+**Validation: 99.2% of windows right** (nothing 99, sword 96, mine/place/swap_left/swap_right 100). Look-around idle (all people's, 574 validation windows): 99.8% called nothing. Per person 97.1% (P07) to 100%. Mistakes: nothing → sword 8, nothing → place 4, sword → nothing 5, sword → place 4. Loss curves: train and validation level off together around epochs 15–30 (no overfitting visible).
+
+Caveat: the same people are in train and validation, so this is easier than leave one person out (`train.py --lopo`, 94.9–99.5% per unseen person on Nov 23) and is not a replay / false-triggers-per-minute number.
+
 ## Pruning, int8 and simulated speed per model size (Nov 23, PC + Renode, no board)
 
 Full method, all tables and the board test plan: [compression-and-speed.md](compression-and-speed.md). Leave one person out over the 7 testable people, 3 seeds (seed-to-seed spread of the 7-person average ≈ ±0.6 points), `training/prune.py`. int8 = the board's CortexMQuantizer, PyTorch reference on the PC. Time: Renode 1.15.3 instruction count × 1.43 cycles per instruction (the ratio of the full model's 573,250 board cycles to its 400,000 Renode instructions), so only the full model's time is measured.

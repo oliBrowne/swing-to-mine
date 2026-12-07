@@ -25,7 +25,7 @@ You hold the board **upright**, like a sword handle. There are three modes; the 
 | **Button: double press** | crouch on/off (`Shift` tap) | crouch on/off (`Shift` tap) | — (just two clicks) |
 | **Button: hold 1 s** | open inventory (`E`) | open inventory (`E`) | close inventory (`E`), back to the last play mode |
 | **Button: hold 3 s** | resync (no key sent) | resync (no key sent) | resync (no key sent) |
-| **Set it down** flat and still | pause all output | pause all output | pause all output |
+| **Set it down** flat and still | pause all output | pause all output | — (never pauses, so aiming steadily at a slot can't swallow a click) |
 
 "—" means the motion does nothing in that mode. The model's gestures (sword, mine, place, swap) only work in look mode. Jump is not a model gesture: it is a simple rule that only works in move mode. In the inventory there are no right clicks or shift-clicks (no splitting stacks), on purpose to keep it simple.
 
@@ -49,7 +49,7 @@ Works like a Wii remote / air mouse. The gyro measures how fast you rotate the b
 - **Fast motion freezes the camera** (*tune*, roughly 200–300 °/s): a fast rotation is treated as a possible gesture, not looking. The camera freezes and picks up again where it was once the swing ends. The ~60 ms output delay in [architecture.md](architecture.md#timing-budget) lets a starting gesture cancel the bit of camera movement before it.
 - **The cost:** you can't whip the camera around fast, because that looks like a gesture. Fine for Minecraft.
 - **Left/right means turning around the vertical,** worked out from gravity, so it doesn't matter exactly how you hold the board.
-- **Inventory** uses the same pointing with a lower gain (*tune*) so you can hit slots.
+- **Inventory** uses the same pointing with a lower gain (*tune*) so you can hit slots, but **free**: no freeze on fast motion and no 60 ms delay (there are no gestures to guard against). The cursor holds still while the button is down, so pressing it can't knock the aim off the slot; the left click goes out on release.
 - **Move mode** only uses left/right (steering). Up/down is off there, because tilting forward means walk.
 
 🟡 Watch out: holding the board upright, turning left/right is close to the same motion as the swap twist. The speed split should separate them (slow = look, quick flick = swap), but test it early.

@@ -37,7 +37,8 @@
 #define LOOK_COUNTS_PER_DEG   10.0f  /* tune: mouse counts per degree turned. At Minecraft's default
                                         sensitivity one count is ~0.15 deg, so 10 turns the camera
                                         ~1.5x as far as the board */
-#define INV_COUNTS_PER_DEG    6.0f   /* tune: inventory cursor, lower so slots are easy to hit */
+#define INV_COUNTS_PER_DEG    18.0f  /* tune: inventory/chest cursor (1 count ~ 1 pixel). 18: ~40 deg of
+                                        turning crosses a 1080p inventory (6 needed ~115 deg, too much) */
 #define MOVE_COUNTS_PER_DEG   10.0f  /* tune: left/right steering in move mode */
 #define POINT_DEADZONE_DPS    3.0f   /* tune: slower than this = hand shake, ignored */
 #ifndef FREEZE_DPS

@@ -16,10 +16,12 @@ static void clear_queue(air_mouse_t *a)
 }
 
 void air_mouse_update(air_mouse_t *a, const motion_t *m, float gain, int use_pitch,
-                      int hold_still, uint32_t now_ms, int16_t *dx, int16_t *dy)
+                      int hold_still, int gesture_guard, uint32_t now_ms, int16_t *dx, int16_t *dy)
 {
     /* fast motion: freeze, and drop what was queued */
-    if (m->gyro_mag > FREEZE_DPS) {
+    if (!gesture_guard) {
+        a->frozen = 0;
+    } else if (m->gyro_mag > FREEZE_DPS) {
         if (!a->frozen) clear_queue(a);
         a->frozen = 1;
         a->calm_since = now_ms;
@@ -52,6 +54,12 @@ void air_mouse_update(air_mouse_t *a, const motion_t *m, float gain, int use_pit
         a->acc_y -= sy;
     } else if (hold_still) {
         clear_queue(a);
+    }
+
+    if (!gesture_guard) {            /* free pointing: straight out, no delay */
+        *dx += sx;
+        *dy += sy;
+        return;
     }
 
     /* 60 ms delay line: put this sample's motion in, take the oldest out */
