@@ -1,6 +1,6 @@
 # Controls and board states
 
-Every motion and button action, what it does in each mode, and what the firmware has to remember. This is the **spec**. Since Nov 22 it is implemented in [firmware/swing_to_mine](../firmware/swing_to_mine/README.md), but only checked without hardware (numbers in its `src/config.h`). [architecture.md](architecture.md#modes) and [gesture-notes.md](gesture-notes.md) follow it.
+The [controller firmware](../firmware/swing_to_mine/README.md) implements the modes below. See [config.h](../firmware/swing_to_mine/src/config.h) for thresholds and sensitivity settings.
 
 Everything here was decided by Oliver on Nov 12 unless marked 🟡 (suggested, not yet agreed). Numbers marked *tune* are starting values to adjust on the board.
 
@@ -14,8 +14,8 @@ You hold the board **upright**, like a sword handle. There are three modes; the 
 | **Tilt forward** ~40°, held ~0.3 s | sprint (`W` + `Ctrl`) until you come back near upright | — | — |
 | **Tip the top back** toward you ~15° | walk back (`S`) | — | — |
 | **Tilt sideways** ~22° | strafe left / right (`A`, `D`) | — | — |
-| **Turn left / right** (slowly) | steer the camera | move the camera | move the cursor (slower) |
-| **Point up / down** (slowly) | — (forward tilt means walk) | move the camera | move the cursor (slower) |
+| **Turn left / right** (slowly) | steer the camera | move the camera | move the cursor |
+| **Point up / down** (slowly) | — (forward tilt means walk) | move the camera | move the cursor |
 | **Sword**: side swipe | — | one left click | — |
 | **Mine**: keep chopping (pickaxe swings) | — | hold left click (keep mining = keep holding) | — |
 | **Place**: straight jab forward, no tilt | — | right click (place block, open chest) | — |
@@ -49,14 +49,14 @@ Works like a Wii remote / air mouse. The gyro measures how fast you rotate the b
 - **Fast motion freezes the camera** (*tune*, roughly 200–300 °/s): a fast rotation is treated as a possible gesture, not looking. The camera freezes and picks up again where it was once the swing ends. The ~60 ms output delay in [architecture.md](architecture.md#timing-budget) lets a starting gesture cancel the bit of camera movement before it.
 - **The cost:** you can't whip the camera around fast, because that looks like a gesture. Fine for Minecraft.
 - **Left/right means turning around the vertical,** worked out from gravity, so it doesn't matter exactly how you hold the board.
-- **Inventory** uses the same pointing with a lower gain (*tune*) so you can hit slots, but **free**: no freeze on fast motion and no 60 ms delay (there are no gestures to guard against). The cursor holds still while the button is down, so pressing it can't knock the aim off the slot; the left click goes out on release.
+- **Inventory** uses its own sensitivity setting (`INV_COUNTS_PER_DEG`). Fast motion can move the cursor freely because gestures are disabled. Pressing the button freezes the cursor until release, so the click lands on the intended slot.
 - **Move mode** only uses left/right (steering). Up/down is off there, because tilting forward means walk.
 
 🟡 Watch out: holding the board upright, turning left/right is close to the same motion as the swap twist. The speed split should separate them (slow = look, quick flick = swap), but test it early.
 
 ## Move mode: walking and sprinting
 
-> **Status (Nov 23):** this section describes what the firmware does (`firmware/swing_to_mine/src/tilt_walk.c`, numbers in `src/config.h`). It is **implemented but not yet tested on hardware; Eli to tune it on the board.** It replaces the on-hold PR #11 proposal.
+See [tilt_walk.c](../firmware/swing_to_mine/src/tilt_walk.c) for the movement rules and [config.h](../firmware/swing_to_mine/src/config.h) for the thresholds.
 
 **Zeroing on entry.** Every time you switch into move mode, the board waits 0.2 s, then saves its current angle as "neutral" and measures all tilt from there. Hold it still for that moment; orange blinks once to confirm. You don't need to hold it perfectly straight, and slow drift is cleared on every switch. Nothing is sent (no keys, no steering) until neutral is saved.
 
@@ -169,7 +169,7 @@ A 3 s hold jumps between play and `INVENTORY` the same way but sends nothing. Do
 Other rules:
 
 - **Changing mode releases held inputs** (walking keys, `Ctrl`, a held left click from mining).
-- **Rest pose** (set down flat and still for >1 s) pauses all output.
+- **Rest pose** (set down flat and still for >1 s) pauses output in look and move modes. Inventory mode stays active.
 - **Calibration:** the full gyro calibration (about 1–2 s still, averages the drift) runs at power-on; the black reset button redoes it. If the board is never that still because it's in a hand, after ~3 s it uses the calmest second so far instead (Oliver, Nov 23), unless it is being waved about, in which case it waits for a steadier second.
 - **USB unplug or reset:** the board starts over (`CALIBRATE`, then `LOOK`). Crouch is unaffected because the game holds it.
 
