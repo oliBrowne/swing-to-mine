@@ -2,8 +2,10 @@
   <img src="docs/img/swing-to-mine.png" width="100%" alt="Swing to Mine • STM32F4 Discovery motion controller in a Minecraft landscape">
 </p>
 
+https://github.com/user-attachments/assets/fe6671e9-0975-4596-a5d7-a36f261bc5aa
+
 <p align="center">
-  <a href="https://raw.githubusercontent.com/oliBrowne/swing-to-mine/main/swing-to-mine.mp4"><strong>▶ Watch the full demo (1:20)</strong></a> · STM32 controller and Minecraft gameplay side by side
+  <a href="https://raw.githubusercontent.com/oliBrowne/swing-to-mine/main/swing-to-mine.mp4"><strong>Direct MP4 (1:20)</strong></a> · STM32 controller and Minecraft gameplay side by side
 </p>
 
 <p align="center">
