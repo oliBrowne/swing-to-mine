@@ -1,6 +1,8 @@
 # Project context (team notes)
 
-Shared notes for both teammates and any AI assistant working in this repo: what's built, what's decided, what's still open, and who is doing what. **Last updated: Nov 23, 2026 (late evening; move-mode docs Nov 23).** If anything here disagrees with the code or with newer docs on `main`, the code and newer docs win; fix this file in the same change.
+> **December update.** The [latest hardware report](https://github.com/oliBrowne/swing-to-mine/commit/c8afa4f86fda52bd8dc60da3eb64c15dfc714f81) records a Minecraft test with the STM32. The [training results](results.md) include additional aiming data and an 80/20 validation split. See the [project overview](../README.md) for current measurements and the [controller guide](../firmware/swing_to_mine/README.md) for build instructions.
+
+The following team notes capture the November 23 planning session. Hardware status, tasks and deadlines below reflect that point in time.
 
 These notes contain no git or commit rules. Each person uses their own git workflow.
 
