@@ -1,6 +1,6 @@
-# firmware/swing_to_mine: the controller
+# Controller firmware
 
-> **Status (Nov 23): written and checked without hardware. Never run on a real board yet.** It builds with and without the gesture model, the logic passes 83 tests on a PC, the gesture decoder fires exactly the same events as `training/evaluate_stream.py`, and it runs in the Renode simulator: with a fake sensor it calibrates and switches modes on simulated button presses, and **with the model linked in** it plays back a real recording (20 cues) through the int8 model on the simulated chip and hands the right clicks and scroll steps to the USB code. What has **not** been checked: USB on a real PC (no simulator models the USB port), the real MPU-6050, how fast the model runs inside this firmware (the simulator doesn't time it; `firmware/model_test` measured 3.4 ms on the board), and every *tune* number in [`src/config.h`](src/config.h).
+The controller builds with or without the int8 gesture model. The team [reported a Minecraft test on the STM32](https://github.com/oliBrowne/swing-to-mine/commit/c8afa4f86fda52bd8dc60da3eb64c15dfc714f81). The [test log](../../docs/results.md#eight-people-and-the-controller-with-the-model-in-the-simulator-nov-23-on-the-pc) also documents a Renode replay in which the simulated firmware and the Python reference produced the same events, including two extra actions. That test checks implementation consistency. The separate [3.41 ms benchmark](../model_test/README.md) measures model inference alone.
 
 The board shows up on the PC as a **USB keyboard + mouse** (plug the micro-USB port **CN5** into the PC; keep the mini-USB ST-LINK cable plugged in too, as far as I know CN5 doesn't power the board) and plays Minecraft Java Edition the way [docs/controls.md](../../docs/controls.md) describes:
 
@@ -9,10 +9,10 @@ The board shows up on the PC as a **USB keyboard + mouse** (plug the micro-USB p
 | **Power on** | all four LEDs spin while the gyro calibrates, then green = look mode. On a table it takes ~1.5 s. In a hand, hold it reasonably steady: after ~3 s it takes the calmest second so far (a little less exact; the dead zone hides the rest). If it is being waved about it keeps spinning until you hold it steady for a second |
 | **Look mode** (green) | turning the board moves the camera like a Wii remote; dead zone for hand shake; fast motion freezes the camera. Gestures: sword = left click, mine = hold left click (camera held still), place = right click, swap left/right = one scroll step |
 | **Move mode** (orange) | single press from look mode. Hold still 0.2 s (orange blinks once), then tilt forward = `W`, back = `S`, sideways = `A`/`D`, steep forward for 0.3 s = sprint (`Ctrl`) until you come back near level; turning steers; quick upward flick = jump (`Space`). No gestures |
-| **Inventory** (blue) | hold the button 1 s (sends `E`); the board points the cursor (slower), a press = left click; hold 1 s again closes it (sends `E`) and goes back to look or move |
+| **Inventory** (blue) | hold the button 1 s (sends `E`); the cursor holds still during a press and clicks on release; hold 1 s again closes it (sends `E`) and goes back to look or move |
 | **Double press** | crouch: taps `Shift` (set Minecraft's Sneak to **Toggle**); mode LED blinks twice |
 | **Hold 3 s** | resync: switch between play and inventory without sending a key (e.g. after opening a chest with a right click); LED blinks 3 times |
-| **Set it down flat** | still for 1 s: all output pauses (the button too), the mode LED breathes; pick it up to carry on |
+| **Set it down flat** | still for 1 s in look or move mode: all output pauses (the button too), the mode LED breathes; pick it up to carry on |
 | **Red LED** | short blink = a gesture fired. Fast blinking with nothing else = the sensor isn't answering (check the wires) |
 
 Without the model (`SWING_MODEL=OFF`, the default and what CI builds) everything works except gestures.
@@ -40,7 +40,7 @@ If you already have the Lab 3 ExecuTorch setup (`~/executorch/et-env`, `~/execut
 ```bash
 mkdir -p ~/executorch && cd ~/executorch
 python3.12 -m venv et-env && source et-env/bin/activate       # Python 3.12 (3.13 has no wheels)
-pip install executorch==1.3.1 pandas
+pip install executorch==1.3.1 pandas matplotlib
 pip install torch==2.12.0 --index-url https://download.pytorch.org/whl/cpu   # the torch 1.3.1 was made for; newer ones break export.py
 pip install tosa-tools==2026.2.1 ml_dtypes==0.5.1                            # needed by the Cortex-M quantizer
 git clone --depth 1 --branch v1.3.1 https://github.com/pytorch/executorch.git
@@ -64,7 +64,7 @@ Go in this order; each step only needs the ones before it.
 
 1. **No model, no sensor:** flash, plug CN5 into the PC. Red should blink fast (no sensor). The PC should find a keyboard + mouse called *Swing to Mine controller* (Windows: Device Manager → Human Interface Devices). If it doesn't show up at all, that's the USB part.
 2. **Sensor wired:** LEDs spin, then green. Open Notepad, then Paint: turn the board slowly and the mouse pointer should move; flick it fast and the pointer should stop. Press the button once: orange; tilt forward and Notepad should fill with `w`. Hold 1 s: blue and an `e` appears. Double press in Notepad: nothing visible (Shift alone types nothing), that's fine.
-3. **Directions:** if left/right, up/down, forward/back or A/D come out reversed, flip `YAW_SIGN`, `PITCH_SIGN` or `SIDE_SIGN` in [`src/config.h`](src/config.h). I guessed them from the recordings and couldn't check them without the board.
+3. **Directions:** if left/right, up/down, forward/back or A/D come out reversed, flip `YAW_SIGN`, `PITCH_SIGN` or `SIDE_SIGN` in [`src/config.h`](src/config.h). The signs depend on the sensor mounting orientation.
 4. **Minecraft:** set Sneak = Toggle, Auto-Jump = On. Then tune speed (`LOOK_COUNTS_PER_DEG`), the freeze speed (`FREEZE_DPS`) and the tilt angles. Note what you changed in `docs/results.md`.
 5. **With the model** (`SWING_MODEL=ON`): gestures in look mode, red blink on each.
 
@@ -73,7 +73,7 @@ While it runs, these variables can be read over the ST-LINK (e.g. adapt `../live
 ## Checks without hardware
 
 ```bash
-make -C test               # logic tests on the PC: 83 checks (button timing, modes, air mouse, walking, gestures, rest pose)
+make -C test               # logic tests on the PC: 90 checks (button timing, modes, air mouse, walking, gestures, rest pose)
 make -C test parity        # decoder == decode() in training/evaluate_stream.py (needs numpy)
 make -C test replay && test/replay ../../data/raw/P10/s42.csv   # a recording through the air mouse
 bash sim/renode_check.sh /path/to/renode    # boots in the Renode simulator with a fake sensor, presses the button
@@ -107,12 +107,14 @@ Shared with the other firmware: `../model_test/src/board.c` (168 MHz clock, LEDs
 - **No USB serial (CDC) yet**, only keyboard + mouse. Data recording still goes through `../capture` and the UART adapter. Debug info is in the `g_*` variables instead.
 - Files are flat in `src/` instead of `Core/` + `App/`, and there is no ST HAL (registers directly, like the other firmware here).
 - **Jump** is the move-mode upward flick ([controls.md](../../docs/controls.md#move-mode-walking-and-sprinting)), since the model has no jump class. It can be turned off with `MOVE_JUMP_ENABLED 0` in `config.h`.
-- Rest pose: "flat" means less than half of gravity along the handle; it doesn't recalibrate the gyro (the 🟡 auto-recalibration idea isn't built). Button presses are ignored while resting (Nov 23). Holding it pointed forward like a TV remote, steady for 1 s, still counts as "flat": that rule is an open question for the board test.
+- Rest pose in look and move modes: "flat" means less than half of gravity along the handle; it doesn't recalibrate the gyro (the 🟡 auto-recalibration idea isn't built). Button presses are ignored while resting (Nov 23). Holding it pointed forward like a TV remote, steady for 1 s, still counts as "flat": that rule is an open question for the board test.
 
 ## Checklist
 
+Use this list for a new setup. The reported Minecraft test did not record each check separately.
+
 - [x] Builds (no model) in CI
-- [x] Logic tests, decoder parity, Renode check pass
+- [x] Host logic and decoder parity checks pass. See the [Renode replay](../../docs/results.md#eight-people-and-the-controller-with-the-model-in-the-simulator-nov-23-on-the-pc) for the simulation results.
 - [ ] Enumerates as keyboard + mouse on a real PC
 - [ ] Works with the real sensor; axis signs checked
 - [x] Built with `SWING_MODEL=ON`; gestures fire in the simulator from a real recording
