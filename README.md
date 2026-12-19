@@ -3,6 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://raw.githubusercontent.com/oliBrowne/swing-to-mine/main/swing-to-mine.mp4"><strong>▶ Watch the full demo (1:20)</strong></a> · STM32 controller and Minecraft gameplay side by side
+</p>
+
+<p align="center">
   <a href="docs/hardware.md"><img src="https://img.shields.io/badge/STM32F407VG-168_MHz-1966ae?style=flat-square" alt="STM32F407VG at 168 MHz"></a>
   <a href="docs/wiring.md"><img src="https://img.shields.io/badge/MPU--6050-100_Hz-23794e?style=flat-square" alt="MPU-6050 at 100 Hz"></a>
   <a href="training/export.py"><img src="https://img.shields.io/badge/ExecuTorch-int8-7961ba?style=flat-square" alt="ExecuTorch int8"></a>
