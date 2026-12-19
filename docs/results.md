@@ -2,6 +2,21 @@
 
 Measured numbers only, each with how it was measured. Add new results at the top of their section.
 
+## Final presentation
+
+Eight players recorded **1,439 labeled intervals**. The [raw labels](../data/raw) include 221 sword swings, 210 mining motions, 220 placements, 205 left swaps, 208 right swaps, 186 jumps and 189 idle intervals. The firmware detects jumps with an upward acceleration threshold. The network classifies five gestures plus idle.
+
+| Evaluation | Result | What we counted |
+|---|---:|---|
+| [Unseen players](#each-person-tested-on-their-own-nov-23-on-the-pc) | **97.5%** | One-second windows, averaged across seven held-out players and five seeds |
+| [Continuous replay](#each-person-tested-on-their-own-nov-23-on-the-pc) | **95.4%** | Correct actions across 1,034 cues, pooled across players and averaged over five seeds |
+| Within-player validation, slide 5 | **98.9%** | 2,656 validation windows from an 80/20 split within each player |
+| [STM32F407 benchmark](#max-pooling-instead-of-average-nov-13-afternoon) | **3.41 ms** | One int8 inference, rounded to 3.4 ms in the talk |
+
+The 80/20 test gave the model examples from everyone it would see in validation. The slide 5 training and validation losses leveled off together. Sword swings were the only gesture below 99% recall, at about 95%. The November 29 log below records a different score for an 80/20 split. We kept both results with their sources.
+
+**What we learned.** Recording a wider range of players helped more than increasing model size. Slow sword swings sometimes looked like idle motion, and looking around could trigger a block placement. The next tests would measure motion-to-click latency during gameplay and accidental placements while more players aim.
+
 ## 80/20 split with look-around idle from P01 (Nov 29, on the PC)
 
 New data: P01 s28 + s29, look-around idle (`record.py --look-minutes`, no cues, so every window is "nothing"). `python training/train.py` (default now: 80/20 split, `small` max-pool, 30 epochs, seed 0, float). 13,067 windows from 8 people; validation = 2,656 windows. The split takes whole cues, and background (gaps between cues, look-around sessions) in 20 s blocks, so overlapping windows of one cue never land on both sides; each class gets ~20% in validation.
@@ -300,7 +315,7 @@ The firmware fired exactly what the PC version fired. The one extra `place` and 
 
 ## Each person tested on their own (Nov 23, on the PC)
 
-**How measured:** `python training/per_person.py` (added for this; ~3 min on 4 CPU cores). For each person with at least 200 windows (P03 has 26, so it is training only): train the default model (`small`, max pooling, 30 epochs) on everyone else, then (1) score that person's cut-out 1 s windows like `train.py`, and (2) replay all their sessions every 50 ms through the same decoder as `evaluate_stream.py` / the firmware. 5 seeds (0–4), each with one CPU thread, so a rerun gives the same numbers. Data: `main` at 7cd3fa8, 11,126 windows from 8 people. `BAD_CUES` as on main: marked for P01 s01–s06, P02, P07 s2, P10, P11; **not checked yet** for P01 s33 and s7, P05 s34, P06 s1–s4, P07 s1 (Eli's Nov 22 data), so their scores may include recording mistakes.
+**How measured:** `python training/per_person.py` (added for this; ~3 min on 4 CPU cores). For each person with at least 200 windows (P03 has 26, so it is training only): train the default model (`small`, max pooling, 30 epochs) on everyone else, then (1) score that person's cut-out 1 s windows like `train.py`, and (2) replay all their sessions every 50 ms through the same decoder as `evaluate_stream.py` / the firmware. 5 seeds (0–4), each with one CPU thread, so a rerun gives the same numbers. Data: `main` at 083b901, 11,126 windows from 8 people. `BAD_CUES` as on main: marked for P01 s01–s06, P02, P07 s2, P10, P11; **not checked yet** for P01 s33 and s7, P05 s34, P06 s1–s4, P07 s1 (Eli's Nov 22 data), so their scores may include recording mistakes.
 
 Mean over 5 seeds (min–max):
 
