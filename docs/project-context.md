@@ -1,6 +1,6 @@
 # Project context (team notes)
 
-> **December update.** The [latest hardware report](https://github.com/oliBrowne/swing-to-mine/commit/c8afa4f86fda52bd8dc60da3eb64c15dfc714f81) records a Minecraft test with the STM32. The [training results](results.md) include additional aiming data and an 80/20 validation split. See the [project overview](../README.md) for current measurements and the [controller guide](../firmware/swing_to_mine/README.md) for build instructions.
+> **December update.** The [latest hardware report](https://github.com/oliBrowne/swing-to-mine/commit/c8550003bf0125060ba7f20f59d6a8320bb53595) records a Minecraft test with the STM32. The [training results](results.md) include additional aiming data and an 80/20 validation split. See the [project overview](../README.md) for current measurements and the [controller guide](../firmware/swing_to_mine/README.md) for build instructions.
 
 The following team notes capture the November 23 planning session. Hardware status, tasks and deadlines below reflect that point in time.
 
