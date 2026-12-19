@@ -1,6 +1,6 @@
 # Controller firmware
 
-The controller builds with or without the int8 gesture model. The team [reported a Minecraft test on the STM32](https://github.com/oliBrowne/swing-to-mine/commit/c8afa4f86fda52bd8dc60da3eb64c15dfc714f81). The [test log](../../docs/results.md#eight-people-and-the-controller-with-the-model-in-the-simulator-nov-23-on-the-pc) also documents a Renode replay in which the simulated firmware and the Python reference produced the same events, including two extra actions. That test checks implementation consistency. The separate [3.41 ms benchmark](../model_test/README.md) measures model inference alone.
+The controller builds with or without the int8 gesture model. The team [reported a Minecraft test on the STM32](https://github.com/oliBrowne/swing-to-mine/commit/c8550003bf0125060ba7f20f59d6a8320bb53595). The [test log](../../docs/results.md#eight-people-and-the-controller-with-the-model-in-the-simulator-nov-23-on-the-pc) also documents a Renode replay in which the simulated firmware and the Python reference produced the same events, including two extra actions. That test checks implementation consistency. The separate [3.41 ms benchmark](../model_test/README.md) measures model inference alone.
 
 The board shows up on the PC as a **USB keyboard + mouse** (plug the micro-USB port **CN5** into the PC; keep the mini-USB ST-LINK cable plugged in too, as far as I know CN5 doesn't power the board) and plays Minecraft Java Edition the way [docs/controls.md](../../docs/controls.md) describes:
 
